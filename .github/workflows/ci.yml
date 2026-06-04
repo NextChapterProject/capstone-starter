@@ -1,0 +1,43 @@
+name: CI
+
+# Runs on every push and pull request. This is the same idea as the Week 7
+# continuous-integration lesson: every change is automatically built so we catch
+# breakage before it reaches anyone else.
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    # Dummy values so `next build` and `prisma generate` succeed without needing
+    # real secrets. The build never connects to the database (dashboard is
+    # force-dynamic), so placeholder URLs are fine here. DIRECT_URL is read by
+    # prisma.config.ts; DATABASE_URL is the pooled connection the app would use.
+    env:
+      DATABASE_URL: "postgresql://user:password@host-pooler.us-east-2.aws.neon.tech/capstone?sslmode=require"
+      DIRECT_URL: "postgresql://user:password@host.us-east-2.aws.neon.tech/capstone?sslmode=require"
+      AUTH_SECRET: "ci-placeholder-secret-not-used-for-anything-real-xxxxx"
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build

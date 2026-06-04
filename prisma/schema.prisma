@@ -1,0 +1,44 @@
+// Prisma schema for the capstone starter.
+// Docs: https://pris.ly/d/prisma-schema
+//
+// After you change this file, run `npx prisma migrate dev` to update your
+// database and regenerate the Prisma Client.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// A registered user. The password is never stored in plain text — only the
+// bcrypt hash lives in `hashedPassword`.
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  hashedPassword String
+  createdAt      DateTime @default(now())
+
+  // One user owns many notes. This is the auth -> data relationship.
+  notes Note[]
+}
+
+// Example "owned" model. Rename or replace this with whatever your capstone
+// needs (Tasks, Recipes, Workouts, Listings...). The important pattern is the
+// `userId` foreign key linking each row back to the user who created it.
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  createdAt DateTime @default(now())
+
+  // Foreign key back to the owning user. onDelete: Cascade means a user's
+  // notes are removed automatically if the user is deleted.
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
